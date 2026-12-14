@@ -108,7 +108,7 @@
       const rot = f === 'LT' ? -38 : f === 'RT' ? 38 : 0;
       return `<g class="fg" data-f="${f}" style="--fc:${F[f].c}"><rect x="${x - 18}" y="${y}" width="36" height="${len + 20}" rx="18" transform="rotate(${rot} ${x} ${thumb ? 170 : 160})"/><circle cx="${x}" cy="${thumb ? y + 12 : y + 16}" r="9" transform="rotate(${rot} ${x} ${thumb ? 170 : 160})"/></g>`;
     }).join('');
-    el.innerHTML = `<svg viewBox="0 0 600 240" role="img" aria-label="Manos sobre el teclado con el dedo que corresponde resaltado"><rect class="palm" x="24" y="140" width="200" height="90" rx="40"/><rect class="palm" x="376" y="140" width="200" height="90" rx="40"/>${fingers}<text x="124" y="200" text-anchor="middle" class="hl">Mano izquierda</text><text x="476" y="200" text-anchor="middle" class="hl">Mano derecha</text></svg>`;
+    el.innerHTML = `<svg viewBox="0 36 600 200" role="img" aria-label="Manos sobre el teclado con el dedo que corresponde resaltado"><rect class="palm" x="24" y="140" width="200" height="90" rx="40"/><rect class="palm" x="376" y="140" width="200" height="90" rx="40"/>${fingers}<text x="124" y="200" text-anchor="middle" class="hl">Mano izquierda</text><text x="476" y="200" text-anchor="middle" class="hl">Mano derecha</text></svg>`;
   }
 
   const MOVE = { num: [0, -22], top: [0, -12], home: [0, 6], bottom: [0, 16], space: [0, 8] };

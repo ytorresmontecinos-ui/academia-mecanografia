@@ -115,10 +115,10 @@ function t360() {
 // ---------- Motor de escritura ----------
 function typer(host, text, { guided = false, blind = false, onDone, kb, hands, hint, src }) {
   host.innerHTML = `<div class="tstats"><span><b data-s="ppm">0</b> palabras/min</span><span><b data-s="cpm">0</b> pulsaciones/min</span><span><b data-s="acc">100</b>% precisión</span><span><b data-s="err">0</b> errores</span></div>
-  <div class="ttext" tabindex="0" aria-label="Texto para escribir. Toca o haz clic aquí y empieza a escribir.">${[...text].map(c => `<span>${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</div>
+  <div class="ttext" tabindex="0" aria-label="Texto para escribir. Toca o haz clic aquí y empieza a escribir.">${text.split(/( )/).filter(x => x).map(w => w === ' ' ? '<span class="c">&nbsp;</span>' : `<span class="w">${[...w].map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join('')}</div>
   <input class="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí">
   <p class="tmsg">Toca el texto y empieza a escribir.</p>`;
-  const spans = $$('.ttext span', host), inp = $('.tin', host), box = $('.ttext', host);
+  const spans = $$('.ttext .c', host), inp = $('.tin', host), box = $('.ttext', host);
   let pos = 0, errs = 0, typed = 0, t0 = 0, composing = false, finished = false;
   const cur = () => {
     spans.forEach((s, i) => s.classList.toggle('cur', i === pos));
@@ -330,7 +330,7 @@ function card(l) {
 }
 
 function viewHome() {
-  setNav('inicio');
+  setNav('clases');
   destroyPlayer();
   const T = t360();
   const recs = recommend();
@@ -400,7 +400,7 @@ function viewLesson(id, step) {
   const prev = L.find(x => x.id === id - 1), next = L.find(x => x.id === id + 1);
   app.innerHTML = `
   <section class="lhead"><div class="wrap">
-    <p class="crumbs"><a href="#inicio">Academia</a> / <a href="#nivel-${lvl.id}">${esc(lvl.name)}</a> / Clase ${l.id}</p>
+    <p class="crumbs"><a href="#clases">Clases en video</a> / <a href="#nivel-${lvl.id}">${esc(lvl.name)}</a> / Clase ${l.id}</p>
     <h1>${esc(l.t)}</h1>
     <ol class="steps" aria-label="Pasos de la lección">${STEPS.map((s, i) => `<li><button data-step="${i}" class="${st.steps[i] ? 'done' : ''}" ${canGo(l, i) ? '' : 'disabled title="Completa el paso anterior (avance estricto activado)"'}><span>${i + 1}</span>${s}</button></li>`).join('')}</ol>
   </div></section>
@@ -697,13 +697,16 @@ function viewProgress() {
   };
 }
 
+window.APP = { get S() { return S; }, save, recordKey, analysis, bestSession, esc, LS };
+
 function route() {
   const h = location.hash.slice(1);
   const m = h.match(/^leccion-(\d+)$/);
   if (m) viewLesson(+m[1]);
   else if (h === 'practica') viewPractice();
+  else if (h === 'clases' || h.startsWith('nivel-')) { viewHome(); if (h.startsWith('nivel-')) setTimeout(() => document.getElementById(h)?.scrollIntoView(), 30); }
   else if (h === 'progreso') viewProgress();
-  else { viewHome(); if (h.startsWith('nivel-')) setTimeout(() => document.getElementById(h)?.scrollIntoView(), 30); }
+  else { destroyPlayer(); setNav('inicio'); window.SIM.view(app); }
   if (!h.startsWith('nivel-')) window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);

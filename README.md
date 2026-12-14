@@ -1,6 +1,6 @@
 # Academia visual de mecanografía · TYPING360
 
-Academia web de mecanografía (nivel intermedio a avanzado) con:
+Simulador y academia de mecanografía (nivel intermedio a avanzado). La pantalla principal es un simulador de práctica guiada: seis rondas cortas (calentamiento, técnica, ritmo, velocidad, precisión y prueba de 1 minuto) con un instructor que escribe a tu ritmo objetivo y te corrige en vivo. Además incluye:
 
 - 14 clases con 30 videos reales en español, verificados como reproducibles, en HD y con subtítulos en español, incrustados con el reproductor oficial de YouTube.
 - Pausas interactivas con preguntas sobre el video, capítulos, repetir demostración, velocidad, subtítulos y pantalla completa.
