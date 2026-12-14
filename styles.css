@@ -1,4 +1,5 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecff);--mut:light-dark(#4a5372,#a3acd0);--pale:light-dark(#eef2ff,#121833);--line:light-dark(#d5dcf5,#263056);--acc:#1240e0;--acc2:light-dark(#1240e0,#5b7cff);--ok:#15803d;--bad:#dc2626;--card:light-dark(#fff,#10152b);--key:light-dark(#f7f8fc,#1a2140);--keyb:light-dark(#c9d0e6,#2c3560)}
+[hidden]{display:none!important}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
