@@ -115,7 +115,7 @@ function t360() {
 // ---------- Motor de escritura ----------
 function typer(host, text, { guided = false, blind = false, onDone, kb, hands, hint, src }) {
   host.innerHTML = `<div class="tstats"><span><b data-s="ppm">0</b> palabras/min</span><span><b data-s="cpm">0</b> pulsaciones/min</span><span><b data-s="acc">100</b>% precisión</span><span><b data-s="err">0</b> errores</span></div>
-  <div class="ttext" tabindex="0" aria-label="Texto para escribir. Toca o haz clic aquí y empieza a escribir.">${text.split(/( )/).filter(x => x).map(w => w === ' ' ? '<span class="c">&nbsp;</span>' : `<span class="w">${[...w].map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join('')}</div>
+  <div class="ttext" tabindex="0" aria-label="Texto para escribir. Toca o haz clic aquí y empieza a escribir.">${text.split(/( )/).filter(x => x).map(w => w === ' ' ? '<span class="c sp"> </span>' : `<span class="w">${[...w].map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join('')}</div>
   <input class="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí">
   <p class="tmsg">Toca el texto y empieza a escribir.</p>`;
   const spans = $$('.ttext .c', host), inp = $('.tin', host), box = $('.ttext', host);
@@ -166,6 +166,7 @@ function typer(host, text, { guided = false, blind = false, onDone, kb, hands, h
       S.sessions.push({ d: Date.now(), ppm: r.ppm, acc: r.acc, chars: r.chars, src: src || '' });
       if (S.sessions.length > 300) S.sessions.shift();
       save();
+      window.PLAY && PLAY.award({ mode: 'lesson', ppm: r.ppm, acc: r.acc, chars: r.chars });
       KB.show(kb, hands, null);
       if (hint) hint.textContent = '';
       $('.tmsg', host).textContent = 'Terminado.';
@@ -641,13 +642,100 @@ function viewPractice() {
   run();
 }
 
+// ---------- Experiencia, logros, mapa de calor y gráficos ----------
+function playPanel() {
+  const P = PLAY.P(), lv = PLAY.level(), st = PLAY.streak();
+  const got = PLAY.ACH.filter(a => P.ach[a.id]).length;
+  return `<div class="pgrid">
+    <div class="pcard lvcard"><div class="lvbig" style="--p:${lv.pct}"><b>${lv.L}</b><span>nivel</span></div><div><p class="eyebrow">${esc(PLAY.rank(lv.L))}</p><h3>${lv.xp} XP en total</h3><div class="xpbar"><i style="width:${lv.pct}%"></i></div><p class="muted">${lv.to - lv.xp} XP para el nivel ${lv.L + 1}</p></div></div>
+    <div class="pcard stcard"><div class="flame ${st.today ? 'on' : ''}">${PLAY.icon('flame')}</div><div><p class="eyebrow">Racha</p><h3>${st.n} ${st.n === 1 ? 'día seguido' : 'días seguidos'}</h3><p class="muted">${st.today ? 'Hoy ya practicaste. ¡Vuelve mañana!' : 'Practica hoy para mantener tu racha.'}</p></div></div>
+    <div class="pcard"><div><p class="eyebrow">Totales</p><h3>${P.keys.toLocaleString('es')} caracteres correctos</h3><p class="muted">${Object.keys(P.daily).length} retos diarios · ${got} de ${PLAY.ACH.length} logros</p><div class="row"><a class="btn sm" href="#reto">Reto del día</a><a class="btn ghost sm" href="#juegos">Juegos</a></div></div></div>
+  </div>
+  <h2>Logros <span class="muted cnt">${got}/${PLAY.ACH.length}</span></h2>
+  <div class="achs">${PLAY.ACH.map(a => { const on = P.ach[a.id]; return `<div class="ach ${on ? 'on' : ''}" title="${esc(a.d)}">${PLAY.icon(on ? a.ic : 'lock')}<b>${esc(a.n)}</b><span>${esc(a.d)}</span>${on ? `<em>${new Date(on).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</em>` : ''}</div>`; }).join('')}</div>`;
+}
+
+function heatData() {
+  const by = {};
+  for (const [ch, [n, e]] of Object.entries(S.keys)) {
+    const i = KB.info(ch); if (!i || i.cat === 'space') continue;
+    const x = (by[i.code] ||= { n: 0, e: 0, ch: new Set() }); x.n += n; x.e += e; x.ch.add(ch);
+  }
+  return by;
+}
+function heatmap(el) {
+  KB.render(el);
+  el.classList.add('heat');
+  const by = heatData();
+  el.querySelectorAll('.k').forEach(k => {
+    const d = by[k.dataset.c];
+    if (!d || d.n < 5) { k.style.setProperty('--h', 0); k.classList.add('nd'); k.title = 'Pocos datos'; return; }
+    const r = d.e / d.n;
+    k.style.setProperty('--h', Math.min(1, r / 0.2).toFixed(2));
+    k.title = `${[...d.ch].join(' ')}: ${Math.round(r * 100)}% de errores en ${d.n} pulsaciones`;
+    if (r >= 0.04) k.insertAdjacentHTML('beforeend', `<small class="hp">${Math.round(r * 100)}%</small>`);
+  });
+}
+
+function dailySeries() {
+  const days = {};
+  for (const x of S.sessions) {
+    if (!x.chars || x.chars < 30) continue;
+    const k = PLAY.dayKey(new Date(x.d));
+    const o = (days[k] ||= { ppm: 0, acc: [], n: 0 }); o.ppm = Math.max(o.ppm, x.ppm); o.acc.push(x.acc); o.n++;
+  }
+  return Object.entries(days).sort().slice(-30).map(([k, o]) => ({ k, ppm: o.ppm, acc: Math.round(o.acc.reduce((a, b) => a + b, 0) / o.acc.length), n: o.n }));
+}
+function lineChart(el, pts, key, { unit, min = 0, max }) {
+  if (pts.length < 2) { el.innerHTML = '<p class="muted">Practica al menos dos días distintos para ver tu evolución.</p>'; return; }
+  const W = 560, H = 200, l = 40, r = 14, t = 14, b = 28;
+  const vals = pts.map(p => p[key]);
+  max = max ?? Math.max(10, Math.ceil(Math.max(...vals) / 10) * 10);
+  min = Math.min(min, Math.floor(Math.min(...vals) / 10) * 10);
+  const x = i => l + (i * (W - l - r)) / (pts.length - 1), y = v => t + (1 - (v - min) / (max - min || 1)) * (H - t - b);
+  const ticks = [0, .5, 1].map(f => Math.round(min + (max - min) * f));
+  const fd = k => { const [Y, M, D] = k.split('-'); return `${+D}/${+M}`; };
+  const lbl = [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join('');
+  const bestI = vals.indexOf(Math.max(...vals));
+  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución diaria">
+    ${ticks.map(v => `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${l - 8}" y="${y(v) + 4}" text-anchor="end" class="ax">${v}</text>`).join('')}
+    ${lbl.map(i => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="ax">${fd(pts[i].k)}</text>`).join('')}
+    <path d="${path} L${x(pts.length - 1)} ${H - b} L${x(0)} ${H - b}Z" class="area"/><path d="${path}" class="ln"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[key])}" r="4" class="pt"/>`).join('')}
+    <text x="${x(bestI)}" y="${y(vals[bestI]) - 10}" text-anchor="middle" class="dl">${vals[bestI]}${unit === '%' ? '%' : ''}</text>
+    <line class="xh" y1="${t}" y2="${H - b}" x1="-10" x2="-10"/><circle class="hp" r="6" cx="-10" cy="-10"/>
+  </svg><div class="tip" hidden></div></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = el.querySelector('.xh'), hp = el.querySelector('circle.hp');
+  svg.addEventListener('pointermove', e => {
+    const bx = svg.getBoundingClientRect(), sx = (e.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((sx - l) / ((W - l - r) / (pts.length - 1)))));
+    const p = pts[i];
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); hp.setAttribute('cx', x(i)); hp.setAttribute('cy', y(p[key]));
+    tip.hidden = false; tip.innerHTML = `<b>${p[key]}${unit === '%' ? '%' : ' p/min'}</b><span>${new Date(p.k + 'T12:00').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })} · ${p.n} ${p.n === 1 ? 'práctica' : 'prácticas'}</span>`;
+    tip.style.left = (x(i) / W * 100) + '%'; tip.style.top = (y(p[key]) / H * 100) + '%';
+  });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; xh.setAttribute('x1', -10); xh.setAttribute('x2', -10); hp.setAttribute('cx', -10); });
+}
+
 function viewProgress() {
   setNav('progreso');
   destroyPlayer();
   const A = analysis(), T = t360(), recs = recommend();
   const row = (label, key) => { const r = A.rate(key), n = A.g[key]?.[0] || 0; return `<div class="brow"><span>${label}</span><div class="bt"><i style="width:${Math.min(100, r * 400)}%"></i></div><b>${n ? Math.round(r * 100) + '%' : '–'}</b></div>`; };
   const sess = S.sessions.slice(-20);
-  app.innerHTML = `<section class="wrap page"><p class="kicker">Seguimiento del aprendizaje</p><h1>Mi progreso · Nivel ${T.cur.n} ${T.cur.name}</h1>
+  const ser = dailySeries();
+  const weak = Object.entries(heatData()).filter(([, d]) => d.n >= 5).map(([c, d]) => [c, d.e / d.n, d]).sort((a, b) => b[1] - a[1]).slice(0, 5).filter(x => x[1] > 0);
+  app.innerHTML = `<section class="wrap page"><p class="kicker">Seguimiento del aprendizaje</p><h1>Mi progreso</h1>
+  ${playPanel()}
+  <h2>Tu evolución</h2>
+  <div class="two charts"><div><h3>Velocidad máxima por día</h3><p class="muted">Palabras por minuto, mejor práctica de cada día.</p><div id="chP"></div></div><div><h3>Precisión media por día</h3><p class="muted">Porcentaje de pulsaciones correctas.</p><div id="chA"></div></div></div>
+  ${ser.length >= 2 ? `<details class="tview"><summary>Ver como tabla</summary><div class="scroll"><table><thead><tr><th>Día</th><th>Mejor p/min</th><th>Precisión media</th><th>Prácticas</th></tr></thead><tbody>${ser.slice().reverse().map(p => `<tr><td>${p.k}</td><td>${p.ppm}</td><td>${p.acc}%</td><td>${p.n}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+  <h2>Mapa de calor del teclado</h2>
+  <p class="muted">Cada tecla se colorea según tu porcentaje de errores: cuanto más intenso, más fallas. Pasa el cursor para ver el detalle.</p>
+  <div class="heatwrap"><div id="heat"></div><div class="hleg"><span>0%</span><i></i><span>20% o más</span><span class="nd">Gris: pocos datos</span></div>
+  <div class="row">${weak.length ? `<span>Teclas a reforzar:</span>${weak.map(([c, r, d]) => `<span class="kchip">${esc([...d.ch][0].toUpperCase())} <small>${Math.round(r * 100)}%</small></span>`).join('')}` : '<span class="muted">Aún no hay suficientes datos.</span>'}<a class="btn" href="#teclas">Practicar mis teclas débiles</a></div></div>
+  <h2>Clases en video · Nivel ${T.cur.n} ${T.cur.name}</h2>
   <div class="fbgrid">
     <div class="stat"><b>${L.filter(l => LS(l.id).started).length}</b><span>clases iniciadas</span></div>
     <div class="stat"><b>${T.done}</b><span>clases completadas</span></div>
@@ -677,6 +765,9 @@ function viewProgress() {
   <textarea id="code" rows="3" placeholder="Pega aquí el código de otro dispositivo"></textarea>
   <div class="row"><button class="btn ghost" id="imp">Cargar código</button><button class="btn ghost" id="rst">Borrar mi progreso</button></div><p class="fb" id="sync" aria-live="polite"></p>
   </section>`;
+  lineChart($('#chP'), ser, 'ppm', { unit: 'ppm' });
+  lineChart($('#chA'), ser, 'acc', { unit: '%', min: 80, max: 100 });
+  heatmap($('#heat'));
   $('#exp').onclick = async () => {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
     $('#code').value = code;
@@ -698,11 +789,17 @@ function viewProgress() {
 }
 
 window.APP = { get S() { return S; }, save, recordKey, analysis, bestSession, esc, LS };
+PLAY.applyTheme(); PLAY.chip();
 
+const SIMHASH = { inicio: 'guiada', '': 'guiada', reto: 'reto', textos: 'textos', 'mi-texto': 'mio', teclas: 'teclas' };
 function route() {
   const h = location.hash.slice(1);
   const m = h.match(/^leccion-(\d+)$/);
+  window.GAMES.stop(); window.SIM.clearTimers();
+  document.body.classList.remove('zenmode');
   if (m) viewLesson(+m[1]);
+  else if (h === 'juegos' || h.startsWith('juegos/')) { destroyPlayer(); setNav('juegos'); window.GAMES.view(app, h.split('/')[1]); }
+  else if (h in SIMHASH) { destroyPlayer(); setNav('inicio'); window.SIM.view(app, SIMHASH[h]); }
   else if (h === 'practica') viewPractice();
   else if (h === 'clases' || h.startsWith('nivel-')) { viewHome(); if (h.startsWith('nivel-')) setTimeout(() => document.getElementById(h)?.scrollIntoView(), 30); }
   else if (h === 'progreso') viewProgress();
