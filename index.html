@@ -2,27 +2,33 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
 <title>Simulador de mecanografía · TYPING360</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231240e0%22/%3E%3Cpath d=%22M8 11h16M8 16h16M11 21h10%22 stroke=%22white%22 stroke-width=%222.6%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <meta name="description" content="Academia de mecanografía con videos reales en español, teclado latinoamericano interactivo por dedos, lecciones guiadas y recomendaciones según tus errores.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="#inicio">TYPING360<small>Academia visual de mecanografía</small></a>
-  <nav class="nav" aria-label="Principal"><a href="#inicio" data-v="inicio">Simulador</a><a href="#progreso" data-v="progreso">Mi progreso</a><a href="#clases" data-v="clases">Clases en video</a></nav>
+  <nav class="nav" aria-label="Principal"><a href="#inicio" data-v="inicio">Simulador</a><a href="#juegos" data-v="juegos">Juegos</a><a href="#progreso" data-v="progreso">Mi progreso</a><a href="#clases" data-v="clases">Clases en video</a></nav>
+  <a class="pchip" id="pchip" href="#progreso" aria-label="Tu nivel y racha"></a>
 </div></header>
 <main id="app"><p class="wrap">Cargando la academia…</p></main>
 <footer><div class="wrap">
   <p>Las clases en video son opcionales. Los videos pertenecen a sus autores (interDidactica, Da con la tecla, Iñaki Unanue, ESCUELATINA, Nora Lozano, Yemi González, Mike Shake en Español, Omari, Aprenda Computación, Miguel Meza y PROCAM S.A.) y se reproducen con el reproductor oficial de YouTube. Teclado de referencia: español latinoamericano (ISO).</p>
+  <p>Textos de práctica: refranes y trabalenguas populares, obras de dominio público (Cervantes, Bécquer, Darío, Martí, Machado, Sor Juana, Nervo, Huidobro, Pezoa Véliz, Baldomero Lillo y Eusebio Lillo, transcritas desde Wikisource) y textos propios de la academia. Los sonidos se generan en tu navegador.</p>
   <p>Tu progreso se guarda en este navegador. Para usarlo en otro dispositivo, copia tu código desde "Mi progreso".</p>
 </div></footer>
-<script src="data.js?v=5"></script>
-<script src="keyboard.js?v=5"></script>
-<script src="sim.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=7"></script>
+<script src="keyboard.js?v=7"></script>
+<script src="play.js?v=7"></script>
+<script src="sim.js?v=7"></script>
+<script src="games.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
