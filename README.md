@@ -3,6 +3,9 @@
 Simulador y academia de mecanografía (nivel intermedio a avanzado). La pantalla principal es un simulador de práctica guiada: seis rondas cortas (calentamiento, técnica, ritmo, velocidad, precisión y prueba de 1 minuto) con un instructor que escribe a tu ritmo objetivo y te corrige en vivo. Además incluye:
 
 - Modos de práctica: sesión guiada, reto del día (con racha), textos temáticos (refranes, poemas y literatura de dominio público, trabalenguas, datos curiosos, números y símbolos), tu propio texto pegado y ejercicios dirigidos a tus teclas débiles.
+- Literatura chilena de dominio público (Huidobro, Pezoa Véliz, Baldomero Lillo, Himno Nacional) y un acceso para practicar Neruda pegando el poema en "Mi texto".
+- Modo dictado: el navegador lee el texto por frases (voz en español, velocidad ajustable, repetir) y al final compara tu transcripción palabra por palabra.
+- Vista "Escribir debajo": el texto queda arriba y tu escritura aparece en una línea aparte.
 - Juegos: Lluvia de palabras, Carrera contra tu fantasma (repite tu mejor carrera) y Contrarreloj de 60 segundos.
 - Experiencia, niveles, rachas diarias y 23 logros; mapa de calor de errores del teclado y gráficos de evolución diaria.
 - Texto arriba, al centro o abajo; modo zen; pantalla completa; metrónomo al ritmo objetivo; sonidos de tecla sintetizados; tema claro/oscuro y seis colores de acento.

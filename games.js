@@ -219,7 +219,7 @@
     }
     function start() {
       box.querySelector('.gover')?.remove();
-      const t = PL().pickText(PL().CATS[Math.floor(Math.random() * PL().CATS.length)].id, 150);
+      const DC = PL().CATS.filter(c => !c.link); const t = PL().pickText(DC[Math.floor(Math.random() * DC.length)].id, 150);
       text = t.text; curve = []; t0 = 0; over = false;
       setCar($('#cMe'), 0); setCar($('#cGh'), 0);
       let n = 3;

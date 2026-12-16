@@ -23,6 +23,21 @@
       { t: 'La princesa está triste... ¿Qué tendrá la princesa? Los suspiros se escapan de su boca de fresa, que ha perdido la risa, que ha perdido el color.', a: 'Rubén Darío, Sonatina' },
       { t: 'Hombres necios que acusáis a la mujer sin razón, sin ver que sois la ocasión de lo mismo que culpáis.', a: 'Sor Juana Inés de la Cruz' },
       { t: 'Muy cerca de mi ocaso, yo te bendigo, Vida, porque nunca me diste ni esperanza fallida, ni trabajos injustos, ni pena inmerecida.', a: 'Amado Nervo, En paz' }] },
+    { id: 'chile', name: 'Literatura chilena', desc: 'Huidobro, Pezoa Véliz, Baldomero Lillo', items: [
+      { t: 'Que el verso sea como una llave que abra mil puertas. Una hoja cae; algo pasa volando; cuanto miren los ojos creado sea, y el alma del oyente quede temblando.', a: 'Vicente Huidobro, Arte poética' },
+      { t: 'Inventa mundos nuevos y cuida tu palabra; el adjetivo, cuando no da vida, mata. Por qué cantáis la rosa, ¡oh, Poetas! Hacedla florecer en el poema. El poeta es un pequeño Dios.', a: 'Vicente Huidobro, Arte poética' },
+      { t: 'Aquel pájaro que vuela por primera vez se aleja del nido mirando hacia atrás. Hice correr ríos que nunca han existido. De un grito elevé una montaña y en torno bailamos una nueva danza. Soy el viejo marino que cose los horizontes cortados.', a: 'Vicente Huidobro, Marino' },
+      { t: 'Mi espejo, corriente por las noches, se hace arroyo y se aleja de mi cuarto. Mi espejo, más profundo que el orbe donde todos los cisnes se ahogaron. Sobre sus olas, bajo cielos sonámbulos, mis ensueños se alejan como barcos.', a: 'Vicente Huidobro, El espejo de agua' },
+      { t: 'A cada son de la campana un pájaro volaba: pájaros de ala inversa que mueren entre las tejas, donde ha caído la primera canción. En cada hoja tiembla el corazón, y una estrella se enciende a cada paso.', a: 'Vicente Huidobro, Campanario' },
+      { t: 'Paz sobre la constelación cantante de las aguas entrechocadas como los hombros de la multitud. Paz en el mar a las olas de buena voluntad. Y si yo soy el traductor de las olas, paz también sobre mí.', a: 'Vicente Huidobro, Monumento al mar' },
+      { t: 'Venía hacia mí por la sonrisa, por el camino de su gracia, y cambiaba las horas del día. El mar era un árbol frondoso lleno de pájaros. ¿En dónde estás? Me crece la mirada, se me alargan las manos.', a: 'Vicente Huidobro, Balada de lo que no vuelve' },
+      { t: 'Era un pobre diablo que siempre venía cerca de un gran pueblo donde yo vivía; joven, rubio y flaco, sucio y mal vestido, siempre cabizbajo... ¡Tal vez un perdido! Un día de invierno lo encontraron muerto dentro de un arroyo próximo a mi huerto.', a: 'Carlos Pezoa Véliz, Nada' },
+      { t: 'Una paletada le echó el panteonero; luego lió un cigarro, se caló el sombrero y emprendió la vuelta... Tras la paletada, nadie dijo nada, nadie dijo nada...', a: 'Carlos Pezoa Véliz, Nada' },
+      { t: 'Flaco, lanudo y sucio. Con febriles ansias roe y escarba la basura; a pesar de sus años juveniles, despide cierto olor a sepultura. Cruza siguiendo interminables viajes los paseos, las plazas y las ferias.', a: 'Carlos Pezoa Véliz, El perro vagabundo' },
+      { t: 'En una sala baja y estrecha, el capataz de turno, sentado en su mesa de trabajo y teniendo delante de sí un gran registro abierto, vigilaba la bajada de los obreros en aquella fría mañana de invierno.', a: 'Baldomero Lillo, El Chiflón del Diablo (ortografía actualizada)' },
+      { t: 'Pablo se aferró instintivamente a las piernas de su padre. Zumbábanle los oídos y el piso que huía debajo de sus pies le producía una extraña sensación de angustia.', a: 'Baldomero Lillo, La compuerta número 12 (ortografía actualizada)' },
+      { t: 'Puro, Chile, es tu cielo azulado, puras brisas te cruzan también, y tu campo de flores bordado es la copia feliz del Edén. Majestuosa es la blanca montaña que te dio por baluarte el Señor, y ese mar que tranquilo te baña te promete futuro esplendor.', a: 'Eusebio Lillo, Himno Nacional de Chile' }] },
+    { id: 'neruda', name: 'Pablo Neruda', desc: 'Pega tu poema favorito', link: true, items: [] },
     { id: 'literatura', name: 'Literatura clásica', desc: 'Primeras líneas de grandes obras', items: [
       { t: 'En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.', a: 'Miguel de Cervantes, Don Quijote de la Mancha' },
       { t: 'La libertad, Sancho, es uno de los más preciosos dones que a los hombres dieron los cielos; con ella no pueden igualarse los tesoros que encierra la tierra ni el mar encubre.', a: 'Miguel de Cervantes, Don Quijote de la Mancha' },
@@ -68,7 +83,7 @@
     const k = dayKey();
     const n = [...k].reduce((a, c) => a * 31 + c.charCodeAt(0), 7);
     const r = seeded(n);
-    const cat = CATS[Math.floor(r() * CATS.length)];
+    const DC = CATS.filter(c => !c.link); const cat = DC[Math.floor(r() * DC.length)];
     const items = cat.items.slice().sort(() => r() - .5);
     let out = [], len = 0;
     for (const it of items) { out.push(it); len += itemText(it).length; if (len >= 150) break; }
@@ -81,7 +96,7 @@
     S.play ||= {};
     const p = S.play;
     p.xp ||= 0; p.days ||= []; p.ach ||= {}; p.daily ||= {}; p.games ||= {}; p.custom ||= []; p.cats ||= {}; p.keys ||= 0;
-    p.prefs = Object.assign({ pos: 'top', sound: 'off', vol: 0.6, metro: false, theme: 'auto', accent: 'azul' }, p.prefs);
+    p.prefs ||= {}; for (const [k, v] of Object.entries({ pos: 'top', sound: 'off', vol: 0.6, metro: false, theme: 'auto', accent: 'azul', view: 'sobre' })) if (p.prefs[k] === undefined) p.prefs[k] = v;
     return p;
   };
   const xpFor = L => 50 * L * (L - 1);
@@ -117,8 +132,9 @@
     { id: 'sprint', n: 'Contrarreloj', d: '40 palabras/min en la prueba de 60 segundos', ic: 'clock', ok: (p, e) => e.mode === 'sprint' && e.ppm >= 40 },
     { id: 'zen', n: 'Mente zen', d: 'Termina un texto en modo zen', ic: 'lotus', ok: (p, e) => e.zen },
     { id: 'rit', n: 'Metrónomo humano', d: 'Ritmo parejo de 85% o más', ic: 'wave', ok: (p, e) => e.rit >= 85 },
+    { id: 'dict', n: 'Buen oído', d: 'Termina un dictado con 90% de precisión', ic: 'voice', ok: (p, e) => e.mode === 'dictation' && e.acc >= 90 },
     { id: 'own', n: 'Tu propio texto', d: 'Practica con un texto tuyo', ic: 'pen', ok: (p, e) => e.cat === 'mio' },
-    { id: 'explorer', n: 'Explorador', d: 'Practica todas las categorías de textos', ic: 'compass', ok: p => CATS.every(c => p.cats[c.id]) },
+    { id: 'explorer', n: 'Explorador', d: 'Practica todas las categorías de textos', ic: 'compass', ok: p => CATS.every(c => c.link || p.cats[c.id]) },
     { id: 'lv5', n: 'Nivel 5', d: 'Llega al nivel 5', ic: 'star', ok: () => level().L >= 5 },
     { id: 'lv10', n: 'Nivel 10', d: 'Llega al nivel 10', ic: 'star', ok: () => level().L >= 10 }
   ];
@@ -137,6 +153,7 @@
     pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     compass: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     star: '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
+    voice: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/>'
   };
   const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICONS[k] || ''}</svg>`;

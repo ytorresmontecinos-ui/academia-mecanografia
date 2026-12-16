@@ -791,11 +791,11 @@ function viewProgress() {
 window.APP = { get S() { return S; }, save, recordKey, analysis, bestSession, esc, LS };
 PLAY.applyTheme(); PLAY.chip();
 
-const SIMHASH = { inicio: 'guiada', '': 'guiada', reto: 'reto', textos: 'textos', 'mi-texto': 'mio', teclas: 'teclas' };
+const SIMHASH = { inicio: 'guiada', '': 'guiada', reto: 'reto', textos: 'textos', 'mi-texto': 'mio', teclas: 'teclas', dictado: 'dictado' };
 function route() {
   const h = location.hash.slice(1);
   const m = h.match(/^leccion-(\d+)$/);
-  window.GAMES.stop(); window.SIM.clearTimers();
+  window.GAMES.stop(); window.SIM.clearTimers(); window.speechSynthesis?.cancel();
   document.body.classList.remove('zenmode');
   if (m) viewLesson(+m[1]);
   else if (h === 'juegos' || h.startsWith('juegos/')) { destroyPlayer(); setNav('juegos'); window.GAMES.view(app, h.split('/')[1]); }

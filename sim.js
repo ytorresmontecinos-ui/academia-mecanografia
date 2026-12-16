@@ -65,6 +65,7 @@
     { id: 'reto', hash: 'reto', n: 'Reto del día', ic: 'cal' },
     { id: 'textos', hash: 'textos', n: 'Textos temáticos', ic: 'compass' },
     { id: 'mio', hash: 'mi-texto', n: 'Mi texto', ic: 'pen' },
+    { id: 'dictado', hash: 'dictado', n: 'Dictado', ic: 'voice' },
     { id: 'teclas', hash: 'teclas', n: 'Mis teclas débiles', ic: 'target' }
   ];
   const POS = { top: 'Texto arriba', mid: 'Texto al centro', bottom: 'Texto abajo' };
@@ -104,6 +105,7 @@
         <div class="cockpit pos-${pr.pos}" id="cockpit">
           <div class="ctools" role="toolbar" aria-label="Herramientas del simulador">
             <button class="tool" id="tPos" title="Cambiar la posición del texto">${svgPos()}<span id="tPosL">${POS[pr.pos]}</span></button>
+            <button class="tool" id="tView" aria-pressed="${pr.view === 'debajo'}" title="Ver el texto arriba y escribir en una línea aparte, debajo">${svgView()}<span>Escribir debajo</span></button>
             <button class="tool" id="tMet" aria-pressed="${pr.metro}" title="Metrónomo al ritmo objetivo">${I('wave')}<span>Metrónomo</span></button>
             <label class="tool sel"><span class="sr">Sonido</span>${svgSnd()}<select id="tSnd">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${k === pr.sound ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
             <span class="tsp"></span>
@@ -140,6 +142,7 @@
     $('#tgt').onchange = e => { sim.target = +e.target.value; APP.save(); if (pr.metro && state.metroCps) restartMetro(); };
     $('#gd').onchange = e => { sim.guide = e.target.checked; APP.save(); applyGuide(); };
     $('#tPos').onclick = () => { const ks = Object.keys(POS); pr.pos = ks[(ks.indexOf(pr.pos) + 1) % ks.length]; APP.save(); $('#cockpit').className = $('#cockpit').className.replace(/pos-\w+/, 'pos-' + pr.pos); $('#tPosL').textContent = POS[pr.pos]; };
+    $('#tView').onclick = e => { pr.view = pr.view === 'debajo' ? 'sobre' : 'debajo'; APP.save(); e.currentTarget.setAttribute('aria-pressed', pr.view === 'debajo'); if (state.restart) state.restart(); };
     $('#tMet').onclick = e => { pr.metro = !pr.metro; APP.save(); e.currentTarget.setAttribute('aria-pressed', pr.metro); if (!pr.metro) PL().METRO.stop(); else if (state.metroCps) restartMetro(); };
     $('#tSnd').onchange = e => { pr.sound = e.target.value; APP.save(); PL().SND.test(); };
     $('#tZen').onclick = () => setZen(!$('#cockpit').classList.contains('zen'));
@@ -156,9 +159,11 @@
     else if (mode === 'textos') startThemes();
     else if (mode === 'mio') startMine();
     else if (mode === 'teclas') startWeak();
+    else if (mode === 'dictado') startDictation();
   }
 
   const svgPos = () => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8h10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M7 13h10M7 17h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>';
+  const svgView = () => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M4 16h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 13v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const svgSnd = () => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const svgFs = () => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -205,6 +210,7 @@
 
   // Tarjeta para empezar (con Enter)
   function startCard(html, onGo) {
+    state.restart = null; $('#lane').classList.remove('below');
     $('#lane').innerHTML = `<div class="rcard">${html}</div>`;
     KB.show($('#skb'), $('#shands'), null);
     $('#shint').textContent = '';
@@ -335,6 +341,15 @@
     $('#modebar').innerHTML = `<div class="chips" role="group" aria-label="Categorías">${CATS.map(c => `<button data-cat="${c.id}" aria-pressed="${c.id === catId}"><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></button>`).join('')}</div>`;
     $$('[data-cat]').forEach(b => b.onclick = () => startThemes(b.dataset.cat));
     const c = CATS.find(x => x.id === catId);
+    if (c.link) {
+      clearTimers(); resetLive();
+      $('#lane').innerHTML = `<div class="rcard"><p class="eyebrow">Pablo Neruda</p><h2>Escribe tu poema favorito de Neruda</h2>
+        <p>Los poemas de Neruda (1904-1973) siguen protegidos por derechos de autor hasta 2043, así que no podemos publicarlos en este sitio, que es público. Pero puedes practicarlos tú: copia el poema que quieras desde una fuente oficial y pégalo en <b>Mi texto</b>. Queda guardado solo en tu navegador.</p>
+        <div class="row"><a class="btn big" href="#mi-texto">Pegar un poema en Mi texto</a><a class="btn ghost big" href="https://fundacionneruda.org/" target="_blank" rel="noopener">Fundación Pablo Neruda</a></div>
+        <p class="muted">Lo mismo vale para Gabriela Mistral: sus obras pasan a dominio público en Chile en 2028.</p></div>`;
+      say('Neruda se practica con tu propio texto. ¡Pega tu poema favorito!');
+      return;
+    }
     const t = PL().pickText(catId);
     P.games.cat ||= {};
     single({
@@ -385,6 +400,139 @@
     single({ eyebrow: 'Mis teclas débiles', title: `Teclas ${g.keys.map(k => k.toUpperCase()).join(', ')}`, text: g.text, mode: 'weak', guide: true, pace: .8, again: startWeak, say: 'Sigue la tecla y el dedo marcados. Despacio y preciso.' });
   }
 
+  // ---------- Dictado: escuchas una frase y la escribes sin verla ----------
+  function phrases(t) {
+    const parts = t.split(/(?<=[.;:!?,])\s+/), out = [];
+    let cur = [];
+    const flush = () => { if (cur.length) out.push(cur.join(' ')); cur = []; };
+    for (const p of parts) {
+      const w = p.split(' ');
+      if (cur.length && cur.length + w.length > 12) flush();
+      if (w.length > 12) { for (let i = 0; i < w.length; i += 9) { cur = w.slice(i, i + 9); if (i + 9 < w.length) flush(); } }
+      else cur.push(...w);
+      if (cur.length >= 5) flush();
+    }
+    flush();
+    return out;
+  }
+  const norm = w => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ0-9]/g, '');
+  function compare(orig, typed) {
+    const A = orig.split(/\s+/).filter(Boolean), B = typed.split(/\s+/).filter(Boolean);
+    const n = A.length, m = B.length, L = [...Array(n + 1)].map(() => new Int16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = norm(A[i]) === norm(B[j]) && norm(A[i]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = []; let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && norm(A[i]) === norm(B[j]) && norm(A[i])) { out.push({ k: A[i] === B[j] ? 'ok' : 'casi', o: A[i], t: B[j] }); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out.push({ k: 'extra', t: B[j] }); j++; }
+      else { out.push({ k: 'falta', o: A[i] }); i++; }
+    }
+    // Una palabra que falta seguida de una sobrante es una palabra mal escrita
+    const res = [];
+    for (let x = 0; x < out.length; x++) {
+      const a = out[x], b = out[x + 1];
+      if (a.k === 'falta' && b && b.k === 'extra') { res.push({ k: 'mal', o: a.o, t: b.t }); x++; }
+      else if (a.k === 'extra' && b && b.k === 'falta') { res.push({ k: 'mal', o: b.o, t: a.t }); x++; }
+      else res.push(a);
+    }
+    return { res, total: A.length, ok: res.filter(r => r.k === 'ok').length, casi: res.filter(r => r.k === 'casi').length };
+  }
+
+  function startDictation(src) {
+    clearTimers(); resetLive();
+    $('#cockpit').classList.add('dmode');
+    const P = PL().P(), pr = P.prefs, CATS = PL().CATS.filter(c => !c.link);
+    const sy = window.speechSynthesis;
+    pr.dsrc ||= 'chile'; pr.drate ||= 0.9; if (pr.dshow == null) pr.dshow = false;
+    src ||= pr.dsrc; pr.dsrc = src;
+    const voices = () => (sy ? sy.getVoices() : []).filter(v => /^es/i.test(v.lang)).sort((a, b) => (/CL/.test(b.lang) - /CL/.test(a.lang)) || (/419|MX|US|AR|CO/.test(b.lang) - /419|MX|US|AR|CO/.test(a.lang)));
+    const opts = `${CATS.map(c => `<option value="${c.id}" ${c.id === src ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${P.custom.map((c, i) => `<option value="mio-${i}" ${'mio-' + i === src ? 'selected' : ''}>Mi texto: ${esc(c.n)}</option>`).join('')}`;
+    $('#modebar').innerHTML = `<div class="mbar dbar"><label class="sel">Texto <select id="dSrc">${opts}</select></label><label class="sel">Voz <select id="dVoice"></select></label><label class="sel">Velocidad <select id="dRate">${[[0.6, 'Muy lenta'], [0.75, 'Lenta'], [0.9, 'Normal'], [1.05, 'Rápida'], [1.25, 'Muy rápida']].map(([v, n]) => `<option value="${v}" ${v == pr.drate ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn ghost sm" id="dNew">Otro texto</button></div>`;
+    const fillVoices = () => { const vs = voices(); $('#dVoice').innerHTML = vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === pr.dvoice ? 'selected' : ''}>${esc(v.name.replace(/Microsoft |Google /, ''))} (${v.lang})</option>`).join('') : '<option value="">Español (predeterminada)</option>'; };
+    fillVoices(); if (sy) sy.onvoiceschanged = fillVoices;
+    $('#dSrc').onchange = e => startDictation(e.target.value);
+    $('#dNew').onclick = () => startDictation(src);
+    $('#dRate').onchange = e => { pr.drate = +e.target.value; window.APP.save(); };
+    $('#dVoice').onchange = e => { pr.dvoice = e.target.value; window.APP.save(); };
+    let text, label;
+    if (src.startsWith('mio-')) { const c = P.custom[+src.slice(4)]; text = c ? c.t.slice(0, 400).replace(/\s\S*$/, '') : ''; label = c ? c.n : ''; }
+    if (!text) { const t = PL().pickText(src.startsWith('mio-') ? 'chile' : src, 160); text = t.text; label = t.authors.join(' · ') || (CATS.find(c => c.id === t.cat)?.name || ''); }
+    const ph = phrases(text);
+    if (!sy) {
+      $('#lane').innerHTML = '<div class="rcard"><h2>Tu navegador no puede leer en voz alta</h2><p>Prueba con Chrome, Edge o Safari actualizados para usar el dictado.</p></div>';
+      return;
+    }
+    startCard(`<p class="eyebrow">Dictado · ${ph.length} frases</p><h2>Escucha y escribe sin mirar el texto</h2>
+      <ul><li>Escucharás una frase a la vez. Escríbela en el cuadro y pulsa <b>Enter</b> para la siguiente.</li><li><b>Ctrl + Espacio</b> repite la frase. Puedes corregir con Retroceso.</li><li>Al final verás tu texto comparado con el original, palabra por palabra.</li></ul>
+      ${label ? `<p class="muted srcl">${esc(label)}</p>` : ''}
+      <div class="row"><button class="btn big" id="go">Empezar dictado</button><span class="muted">o pulsa Enter</span></div>`, () => run());
+    say('Prepara los oídos: vamos a escribir lo que escuches.');
+    function speak(t, cb) {
+      sy.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      const v = voices().find(x => x.name === ($('#dVoice')?.value || pr.dvoice)) || voices()[0];
+      if (v) u.voice = v; u.lang = v ? v.lang : 'es-CL'; u.rate = pr.drate;
+      u.onstart = () => $('#dPlay')?.classList.add('on'); u.onend = () => { $('#dPlay')?.classList.remove('on'); cb && cb(); };
+      sy.speak(u);
+    }
+    function run() {
+      let k = 0, t0 = 0;
+      $('#lane').innerHTML = `<div class="dict">
+        <div class="dtop"><button class="dplay" id="dPlay" aria-label="Repetir la frase">${PL().icon('voice')}</button>
+          <div><p class="eyebrow" id="dCnt"></p><div class="dsteps">${ph.map((_, i) => `<i data-i="${i}"></i>`).join('')}</div></div>
+          <div class="dbtns"><button class="tool" id="dRep">Repetir (Ctrl+Espacio)</button><button class="tool" id="dNext">Siguiente frase (Enter)</button><label class="tool"><input type="checkbox" id="dShow" ${pr.dshow ? 'checked' : ''}> Ver la frase</label></div></div>
+        <p class="dpeek" id="dPeek" ${pr.dshow ? '' : 'hidden'}></p>
+        <textarea id="dIn" class="dinput" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Escribe aquí lo que escuchas..." aria-label="Escribe lo que escuchas"></textarea>
+        <div class="row"><button class="btn" id="dEnd">Terminar y comparar</button><span class="muted" id="dInfo"></span></div></div>`;
+      const inp = $('#dIn');
+      const go = i => {
+        k = i;
+        $('#dCnt').textContent = `Frase ${k + 1} de ${ph.length}`;
+        $$('.dsteps i').forEach((e, j) => { e.classList.toggle('on', j === k); e.classList.toggle('done', j < k); });
+        $('#dPeek').textContent = ph[k];
+        $('#dNext').textContent = k === ph.length - 1 ? 'Terminar (Enter)' : 'Siguiente frase (Enter)';
+        speak(ph[k]);
+        inp.focus();
+      };
+      $('#dPlay').onclick = $('#dRep').onclick = () => { speak(ph[k]); inp.focus(); };
+      $('#dNext').onclick = () => next();
+      $('#dShow').onchange = e => { pr.dshow = e.target.checked; window.APP.save(); $('#dPeek').hidden = !pr.dshow; inp.focus(); };
+      $('#dEnd').onclick = () => end();
+      const next = () => { if (!/\s$/.test(inp.value) && inp.value) inp.value += ' '; if (k < ph.length - 1) go(k + 1); else end(); };
+      inp.onkeydown = e => {
+        if (!t0 && e.key.length === 1) t0 = Date.now();
+        if (e.key === 'Enter') { e.preventDefault(); next(); }
+        else if (e.key === ' ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); speak(ph[k]); }
+        else if (e.key.length === 1) PL().SND.key(e.key === ' ');
+      };
+      inp.oninput = () => { $('#dInfo').textContent = `${inp.value.trim().split(/\s+/).filter(Boolean).length} palabras escritas`; };
+      say('Escucha con atención. Enter pasa a la siguiente frase.');
+      go(0);
+      function end() {
+        sy.cancel();
+        const typed = inp.value.trim();
+        const secs = t0 ? (Date.now() - t0) / 1000 : 1;
+        const c = compare(text, typed);
+        const acc = c.total ? Math.round(((c.ok + c.casi * 0.5) / c.total) * 100) : 0;
+        const ppm = Math.round(typed.length / 5 / (secs / 60));
+        // Alimenta el mapa de calor con las letras de las palabras comparadas
+        c.res.forEach(r => { if (r.o && r.t && r.k !== 'ok') { const a = [...r.o], b = [...r.t]; a.forEach((ch, i) => window.APP.recordKey(ch, b[i] ?? '')); } else if (r.k === 'ok') [...r.o].forEach(ch => window.APP.recordKey(ch, ch)); });
+        window.APP.S.sessions.push({ d: Date.now(), ppm, acc, chars: typed.length, src: 'dictado' });
+        const aw = PL().award({ mode: 'dictation', ppm, acc, chars: typed.length, cat: src.startsWith('mio') ? 'mio' : src });
+        PL().SND.done();
+        const bad = c.res.filter(r => r.k !== 'ok');
+        $('#lane').innerHTML = `<div class="rcard"><p class="eyebrow">Dictado terminado · <span class="xpb">+${aw.xp} XP</span></p>
+          <h2>${acc}% de precisión · ${ppm} palabras/min</h2>
+          <p class="muted">${c.ok} de ${c.total} palabras exactas${c.casi ? `, ${c.casi} casi (tilde, mayúscula o signo)` : ''}${bad.filter(r => r.k === 'falta').length ? `, ${bad.filter(r => r.k === 'falta').length} sin escribir` : ''}.</p>
+          <div class="dlegend"><span class="w ok">correcta</span><span class="w casi">tilde, mayúscula o signo</span><span class="w mal">mal escrita</span><span class="w falta">faltó</span><span class="w extra">sobró</span></div>
+          <p class="diff">${c.res.map(r => r.k === 'ok' ? `<span class="w ok">${esc(r.o)}</span>` : r.k === 'falta' ? `<span class="w falta" title="Faltó">${esc(r.o)}</span>` : r.k === 'extra' ? `<span class="w extra" title="Sobró">${esc(r.t)}</span>` : `<span class="w ${r.k}" title="Escribiste: ${esc(r.t)}">${esc(r.o)}<small>${esc(r.t)}</small></span>`).join(' ')}</p>
+          <div class="row"><button class="btn big" id="dAgain">Otro dictado</button><button class="btn ghost big" id="dSame">Repetir este texto</button></div></div>`;
+        say(acc >= 95 ? '¡Excelente oído! Casi perfecto.' : acc >= 80 ? 'Muy bien. Revisa las palabras marcadas.' : 'Buen intento. Prueba con una velocidad más lenta.', 'good');
+        $('#dAgain').onclick = () => startDictation(src);
+        $('#dSame').onclick = () => run();
+      }
+    }
+  }
+
   // ---------- Motor de escritura con instructor ----------
   function run(r, onFinish) {
     clearTimers();
@@ -394,7 +542,11 @@
     const cps = (target * 5) / 60;
     state.metroCps = cps;
     const lane = $('#lane'), inp = $('#sin');
-    lane.innerHTML = `<div class="track" id="track">${toHTML(text)}</div><p class="tmsg" id="tm">Toca aquí y empieza a escribir.</p>`;
+    const below = P.prefs.view === 'debajo';
+    lane.classList.toggle('below', below);
+    lane.innerHTML = `<div class="track" id="track">${toHTML(text)}</div>${below ? '<div class="typed" id="typed" aria-hidden="true"><span class="caret"></span></div>' : ''}<p class="tmsg" id="tm">Toca aquí y empieza a escribir.</p>`;
+    const tline = [];
+    const drawTyped = () => { const el = $('#typed'); if (!el) return; el.innerHTML = tline.map(([c, ok]) => `<span class="${ok ? '' : 'x'}">${c === ' ' ? ' ' : esc(c)}</span>`).join('') + '<span class="caret"></span>'; el.scrollTop = el.scrollHeight; };
     const spans = [...lane.querySelectorAll('.track .c')];
     let pos = 0, typed = 0, errs = 0, t0 = 0, lastT = 0, streak = 0, recentErr = [], gaps = [], shiftCode = null, shiftFaults = 0, lastSay = 0, done = false, composing = false;
     const guide = r.guide;
@@ -477,6 +629,7 @@
         PL().SND.key(ch === ' ');
         if (lastT && now - lastT < 2000) gaps.push(now - lastT);
         spans[pos].classList.add('ok'); pos++; streak++;
+        if (below) { tline.push([ch, 1]); drawTyped(); }
         if (streak === 30) speak('¡Muy bien! 30 seguidas sin error.', 'good');
         if (streak > 0 && streak % 50 === 0) lane.classList.add('combo'), setTimeout(() => lane.classList.remove('combo'), 700);
       } else {
@@ -484,8 +637,8 @@
         errs++; streak = 0;
         recentErr.push(info ? info.f : '');
         recentErr = recentErr.slice(-4);
-        if (guide) { const sp = spans[pos]; sp.classList.add('miss'); setTimeout(() => sp.classList.remove('miss'), 300); }
-        else { spans[pos].classList.add('bad'); pos++; }
+        if (guide) { const sp = spans[pos]; sp.classList.add('miss'); setTimeout(() => sp.classList.remove('miss'), 300); if (below) { tline.push([ch, 0]); drawTyped(); setTimeout(() => { const k = tline.length - 1; if (k >= 0 && !tline[k][1]) { tline.pop(); drawTyped(); } }, 350); } }
+        else { spans[pos].classList.add('bad'); pos++; if (below) { tline.push([ch, 0]); drawTyped(); } }
         const f = info && info.f;
         if (f && recentErr.filter(x => x === f).length >= 2) speak(`Ojo con el ${KB.F[f].n.toLowerCase()}: tecla ${KB.describe(exp).keys}. Vuelve a su posición base.`, 'warn', true);
         else if (recentErr.length >= 3 && errs >= 3) speak('Respira y baja un poco el ritmo. La precisión trae la velocidad.', 'warn');
@@ -504,6 +657,7 @@
       text += add;
     }
     lane.insertAdjacentHTML('afterbegin', '<div class="lprog"><i id="lprog"></i></div>');
+    state.restart = () => { if (!done && !t0) run(r, onFinish); };
     inp.value = '';
     inp.oninput = e => { if (composing || e.isComposing) return; const v = inp.value; inp.value = ''; [...v].forEach(handle); };
     inp.oncompositionstart = () => composing = true;
@@ -511,7 +665,7 @@
     inp.onkeydown = e => {
       if (e.key === 'Shift') shiftCode = e.code;
       if (S.sim.guide && e.key !== 'Shift') KB.flash($('#skb'), e.code, false);
-      if (e.key === 'Backspace' && !guide && pos > 0 && !done) { pos--; spans[pos].classList.remove('ok', 'bad'); paint(); }
+      if (e.key === 'Backspace' && !guide && pos > 0 && !done) { pos--; spans[pos].classList.remove('ok', 'bad'); if (below) { tline.pop(); drawTyped(); } paint(); }
     };
     inp.onkeyup = e => { if (e.key === 'Shift') shiftCode = null; };
     inp.onfocus = () => { $('#tm').textContent = guide ? 'Sigue la tecla marcada. El cursor naranjo es el instructor.' : 'El cursor naranjo es el instructor: síguelo o gánale.'; lane.classList.add('focus'); };
